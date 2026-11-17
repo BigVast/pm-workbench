@@ -1,0 +1,18 @@
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# WorkBuddy 平台数据（本地缓存 / 账号信息，不要外传）
+.workbuddy/
+*.genie
+
+# 管理员开号页：含明文口令，不纳入版本管理
+setup.html
+
+# 编辑器
+.vscode/
+.idea/
+
+# 依赖与构建产物
+node_modules/
+dist/

@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>账号管理 · 产品工作台</title>
+<link rel="icon" type="image/x-icon" href="assets/favicon.ico">
+<link rel="icon" type="image/png" sizes="256x256" href="assets/logo.png">
+<meta name="theme-color" content="#1677ff">
+<link rel="stylesheet" href="styles.css">
+<style>
+  body { background: var(--bg-layout); }
+  .adm { max-width: 1080px; margin: 0 auto; padding: 28px 24px 72px; }
+  .adm-head { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
+  .adm-head .logo { width: 44px; height: 31px; object-fit: contain; }
+  .adm-head h1 { margin: 0; font-size: 19px; font-weight: 600; }
+  .adm-head p { margin: 3px 0 0; font-size: 12.5px; color: var(--text-3); }
+  .adm-head .right { margin-left: auto; display: flex; gap: 8px; }
+
+  .adm-card {
+    background: #fff;
+    border: 1px solid var(--split);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+  }
+  .adm-tip {
+    font-size: 12.5px;
+    line-height: 1.75;
+    color: var(--text-2);
+    background: var(--accent-soft);
+    border-bottom: 1px solid var(--accent-border);
+    padding: 12px 18px;
+  }
+  .adm-tip b { color: var(--accent); font-weight: 600; }
+
+  .adm-table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+  .adm-table th {
+    text-align: left;
+    font-weight: 500;
+    font-size: 12px;
+    color: var(--text-3);
+    background: #fafafa;
+    padding: 9px 14px;
+    border-bottom: 1px solid var(--split);
+    white-space: nowrap;
+  }
+  .adm-table td { padding: 12px 14px; border-bottom: 1px solid var(--split); vertical-align: middle; }
+  .adm-table tr:last-child td { border-bottom: none; }
+  .adm-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .adm-name { font-weight: 500; }
+  .adm-sub { font-size: 11.5px; color: var(--text-4); margin-top: 2px; }
+  .adm-self td { background: #fbfdff; }
+
+  .tag {
+    display: inline-block;
+    font-size: 11px;
+    line-height: 18px;
+    padding: 0 7px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    white-space: nowrap;
+  }
+  .tag.on { color: var(--success-text); background: var(--success-soft); border-color: var(--success-border); }
+  .tag.off { color: var(--text-3); background: #f5f5f5; border-color: #e5e5e5; }
+  .tag.owner { color: var(--accent); background: var(--accent-soft); border-color: var(--accent-border); }
+
+  .adm-ops { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+  .adm-ops .btn { height: 26px; padding: 0 10px; font-size: 12px; }
+  .adm-ops .danger { color: var(--danger-text); border-color: var(--danger-border); }
+  .adm-ops .danger:hover { background: var(--danger-soft); }
+
+  .adm-state {
+    padding: 56px 24px;
+    text-align: center;
+    color: var(--text-3);
+    font-size: 13.5px;
+    line-height: 1.9;
+  }
+  .adm-state a { color: var(--accent); }
+
+  .adm-empty { padding: 44px 24px; text-align: center; color: var(--text-4); font-size: 13px; }
+
+  dialog.confirm {
+    border: none;
+    border-radius: var(--radius-lg);
+    padding: 0;
+    width: min(440px, 92vw);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, .18);
+  }
+  dialog.confirm::backdrop { background: rgba(0, 0, 0, .45); }
+  .cf-body { padding: 22px 24px 6px; }
+  .cf-body h3 { margin: 0 0 10px; font-size: 15px; }
+  .cf-body p { margin: 0 0 10px; font-size: 13px; line-height: 1.75; color: var(--text-2); }
+  .cf-body .warn {
+    background: var(--danger-soft);
+    border: 1px solid var(--danger-border);
+    color: var(--danger-text);
+    border-radius: var(--radius);
+    padding: 9px 12px;
+    font-size: 12.5px;
+    line-height: 1.7;
+  }
+  .cf-body .cf-field { margin: 14px 0 0; }
+  .cf-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 16px 24px 20px; }
+  .btn.danger-solid { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .btn.danger-solid:hover { filter: brightness(.94); }
+  .btn.danger-solid:disabled { opacity: .5; cursor: not-allowed; }
+</style>
+</head>
+<body>
+
+<div class="adm">
+  <header class="adm-head">
+    <img class="logo" src="assets/logo-96.png" alt="产品工作台">
+    <div>
+      <h1>账号管理</h1>
+      <p>产品工作台 · 管理员工具</p>
+    </div>
+    <div class="right">
+      <a class="btn ghost" href="setup.html">开通新账号</a>
+      <a class="btn ghost" href="./">返回工作台</a>
+    </div>
+  </header>
+
+  <div class="adm-card">
+    <div id="admState" class="adm-state">正在校验权限…</div>
+
+    <div id="admBody" hidden>
+      <div class="adm-tip">
+        每个账号的数据彼此完全独立，互相看不到。账号停用后对方无法登录，
+        <b>清空数据</b>会把该账号名下的需求、任务、SQL 一并删除且不可恢复。
+      </div>
+
+      <table class="adm-table">
+        <thead>
+          <tr>
+            <th style="width:30%">账号</th>
+            <th style="width:110px">状态</th>
+            <th class="num" style="width:76px">需求</th>
+            <th class="num" style="width:76px">任务</th>
+            <th class="num" style="width:76px">SQL</th>
+            <th style="width:230px"></th>
+          </tr>
+        </thead>
+        <tbody id="admRows"></tbody>
+      </table>
+
+      <div id="admEmpty" class="adm-empty" hidden>
+        还没有给任何人开过账号。点右上角「开通新账号」开始。
+      </div>
+    </div>
+  </div>
+</div>
+
+<dialog id="cfDlg" class="confirm">
+  <div class="cf-body">
+    <h3 id="cfTitle"></h3>
+    <p id="cfDesc"></p>
+    <div class="warn" id="cfWarn" hidden></div>
+    <div class="cf-field" id="cfInputWrap" hidden>
+      <label for="cfInput" style="font-size:12.5px;color:var(--text-3);display:block;margin-bottom:6px">
+        输入账号 <b id="cfName"></b> 确认
+      </label>
+      <input id="cfInput" class="input" type="text" autocomplete="off" spellcheck="false" autocapitalize="none">
+    </div>
+  </div>
+  <div class="cf-foot">
+    <button class="btn ghost" id="cfCancel" type="button">取消</button>
+    <button class="btn danger-solid" id="cfOk" type="button">确定</button>
+  </div>
+</dialog>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script src="cloud-config.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var cloud = null;
+  var accounts = [];
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  var toastTimer = null;
+  function toast(msg) {
+    var el = $('toast');
+    el.textContent = msg;
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.hidden = true; }, 2800);
+  }
+
+  function initCloud() {
+    var cfg = window.WB_CLOUD_CONFIG;
+    if (!cfg || !window.WorkBuddyCloud) throw new Error('云服务组件没加载出来，检查网络后刷新');
+    cloud = window.WorkBuddyCloud.createWorkBuddyCloud({
+      endpoint: cfg.endpoint,
+      oauthRelayBaseUrl: cfg.oauthRelayBaseUrl,
+      publishableKey: cfg.publishableKey
+    });
+  }
+
+  function state(html) {
+    $('admState').hidden = false;
+    $('admBody').hidden = true;
+    $('admState').innerHTML = html;
+  }
+
+  function errText(e) {
+    var m = String((e && e.message) || '');
+    if (/not authorized/i.test(m)) return '没有管理员权限';
+    if (/account not found/i.test(m)) return '账号不存在';
+    if (/refuse to purge self/i.test(m)) return '不能清空自己';
+    if (/network|fetch|offline/i.test(m)) return '网络连接失败，请重试';
+    return m || '操作失败';
+  }
+
+  // RPC 返回标量时，不同版本可能给 true / [true] / { is_owner: true }
+  function rpcBool(data, key) {
+    if (data === true) return true;
+    if (Array.isArray(data) && data.length) {
+      var v = data[0];
+      if (v === true) return true;
+      if (v && typeof v === 'object') return v[key] === true;
+    }
+    if (data && typeof data === 'object') return data[key] === true;
+    return false;
+  }
+
+  async function boot() {
+    try { initCloud(); } catch (e) { state(esc(e.message)); return; }
+
+    var sess = await cloud.auth.getSession();
+    var d = sess && sess.data;
+    var user = (d && (d.user || (d.session && d.session.user) || d)) || null;
+    if (!user || (!user.id && !user.uid)) {
+      state('请先登录主站，再回到这里。<br><a href="./">去登录</a>');
+      return;
+    }
+
+    var chk = await cloud.database.rpc('is_owner', {});
+    if (chk.error || !rpcBool(chk.data, 'is_owner')) {
+      state('当前账号不是管理员，无法进入。<br><a href="./">返回工作台</a>');
+      return;
+    }
+
+    $('admState').hidden = true;
+    $('admBody').hidden = false;
+    await load();
+  }
+
+  async function load() {
+    var res = await cloud.database.rpc('admin_list_accounts', {});
+    if (res.error) { state('读取账号列表失败：' + esc(errText(res.error))); return; }
+
+    accounts = Array.isArray(res.data) ? res.data : (res.data ? [res.data] : []);
+    render();
+  }
+
+  function render() {
+    var rows = $('admRows');
+    $('admEmpty').hidden = accounts.length > 0;
+
+    var html = '';
+
+    // 管理员本人（手机号登录）不登记在账号表里，单独占一行说明
+    html +=
+      '<tr class="adm-self">' +
+        '<td><div class="adm-name">本人（手机号登录）<span class="tag owner" style="margin-left:8px">管理员</span></div>' +
+            '<div class="adm-sub">这个入口不受账号表管理，也不会被停用</div></td>' +
+        '<td><span class="tag on">正常</span></td>' +
+        '<td class="num">—</td><td class="num">—</td><td class="num">—</td>' +
+        '<td><div class="adm-ops"><span class="adm-sub">最高权限</span></div></td>' +
+      '</tr>';
+
+    accounts.forEach(function (a) {
+      var active = a.active !== false;
+      html +=
+        '<tr data-account="' + esc(a.username) + '">' +
+          '<td><div class="adm-name">' + esc(a.username) + '</div>' +
+              '<div class="adm-sub">' + esc(a.display_name && a.display_name !== a.username ? a.display_name : '') +
+              (a.created_at ? (a.display_name && a.display_name !== a.username ? ' · ' : '') + fmtDate(a.created_at) + ' 开通' : '') +
+              '</div></td>' +
+          '<td><span class="tag ' + (active ? 'on' : 'off') + '">' + (active ? '正常' : '已停用') + '</span></td>' +
+          '<td class="num">' + num(a.req_n) + '</td>' +
+          '<td class="num">' + num(a.task_n) + '</td>' +
+          '<td class="num">' + num(a.sql_n) + '</td>' +
+          '<td><div class="adm-ops">' +
+            '<button class="btn ghost" data-act="toggle" data-name="' + esc(a.username) + '" data-active="' + (active ? '1' : '0') + '" type="button">' +
+              (active ? '停用' : '启用') + '</button>' +
+            '<button class="btn ghost danger" data-act="purge" data-name="' + esc(a.username) + '" type="button">清空数据</button>' +
+          '</div></td>' +
+        '</tr>';
+    });
+
+    rows.innerHTML = html;
+
+    Array.prototype.forEach.call(rows.querySelectorAll('button[data-act]'), function (btn) {
+      btn.addEventListener('click', function () {
+        var name = btn.getAttribute('data-name');
+        if (btn.getAttribute('data-act') === 'toggle') toggleActive(name, btn.getAttribute('data-active') === '1');
+        else purge(name);
+      });
+    });
+  }
+
+  function num(v) {
+    var n = Number(v);
+    return isFinite(n) ? String(n) : '0';
+  }
+
+  function fmtDate(v) {
+    var d = new Date(v);
+    if (isNaN(d.getTime())) return '';
+    return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate();
+  }
+
+  /* ---------------- 确认弹窗 ---------------- */
+  var cfResolve = null;
+
+  function confirmBox(opts) {
+    return new Promise(function (resolve) {
+      cfResolve = resolve;
+      $('cfTitle').textContent = opts.title;
+      $('cfDesc').innerHTML = opts.desc || '';
+
+      var warn = $('cfWarn');
+      if (opts.warn) { warn.hidden = false; warn.textContent = opts.warn; }
+      else warn.hidden = true;
+
+      var wrap = $('cfInputWrap');
+      var input = $('cfInput');
+      if (opts.requireText) {
+        wrap.hidden = false;
+        $('cfName').textContent = opts.requireText;
+        input.value = '';
+        $('cfOk').disabled = true;
+      } else {
+        wrap.hidden = true;
+        $('cfOk').disabled = false;
+      }
+
+      $('cfOk').textContent = opts.okText || '确定';
+      $('cfDlg').showModal();
+      setTimeout(function () { if (opts.requireText) input.focus(); }, 40);
+    });
+  }
+
+  function closeConfirm(v) {
+    $('cfDlg').close();
+    if (cfResolve) { cfResolve(v); cfResolve = null; }
+  }
+
+  $('cfCancel').addEventListener('click', function () { closeConfirm(false); });
+  $('cfOk').addEventListener('click', function () { closeConfirm(true); });
+  $('cfDlg').addEventListener('cancel', function (e) { e.preventDefault(); closeConfirm(false); });
+  $('cfInput').addEventListener('input', function () {
+    var want = $('cfName').textContent.trim().toLowerCase();
+    $('cfOk').disabled = $('cfInput').value.trim().toLowerCase() !== want;
+  });
+  $('cfInput').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !$('cfOk').disabled) { e.preventDefault(); closeConfirm(true); }
+  });
+
+  /* ---------------- 操作 ---------------- */
+  async function toggleActive(name, isActive) {
+    var next = !isActive;
+    var ok = await confirmBox({
+      title: next ? '停用账号' : '启用账号',
+      desc: next
+        ? '停用后「' + esc(name) + '」将无法登录，数据保留。之后随时可以再启用。'
+        : '启用后「' + esc(name) + '」可以重新用原密码登录。',
+      okText: next ? '停用' : '启用'
+    });
+    if (!ok) return;
+
+    var res = await cloud.database.rpc('admin_set_active', { p_username: name, p_active: next });
+    if (res.error) { toast('操作失败：' + errText(res.error)); return; }
+    toast(next ? '已停用 ' + name : '已启用 ' + name);
+    await load();
+  }
+
+  async function purge(name) {
+    var row = accounts.filter(function (a) { return a.username === name; })[0] || {};
+    var detail = '需求 ' + num(row.req_n) + ' 条、任务 ' + num(row.task_n) + ' 条、SQL ' + num(row.sql_n) + ' 条';
+
+    var ok = await confirmBox({
+      title: '清空该账号的全部数据',
+      desc: '将永久删除「' + esc(name) + '」名下的 ' + detail + '。',
+      warn: '此操作不可撤销，删除后无法恢复。只在对方确认不再使用、或账号要交给别人时执行。',
+      requireText: name,
+      okText: '永久删除'
+    });
+    if (!ok) return;
+
+    var res = await cloud.database.rpc('admin_purge_account', { p_username: name, p_deactivate: true });
+    if (res.error) { toast('删除失败：' + errText(res.error)); return; }
+
+    var d = Array.isArray(res.data) ? res.data[0] : res.data;
+    var n = d ? (Number(d.req_deleted) + Number(d.task_deleted) + Number(d.sql_deleted)) : 0;
+    toast('已删除 ' + n + ' 条数据，账号同时停用');
+    await load();
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>

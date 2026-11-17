@@ -1,0 +1,512 @@
+/* ============================================================
+ * SQL 库模块
+ * 所有选择器以 .sqlm 开头，避免与跟进台的全局样式冲突。
+ * 颜色/圆角/shadow 全部复用 styles.css 里的 CSS 变量。
+ * ============================================================ */
+
+.view-sql { padding: 0 !important; }
+
+.sqlm {
+  --sqlm-side: 196px;
+  --sqlm-detail: clamp(400px, 36vw, 640px);
+  display: flex;
+  height: calc(100vh - 112px);
+  min-height: 420px;
+  border: 1px solid var(--split);
+  border-radius: var(--radius-lg);
+  background: var(--bg-container);
+  overflow: hidden;
+  font-size: 14px;
+}
+
+.sqlm-loading {
+  padding: 40px;
+  color: var(--text-3);
+  font-size: 13px;
+  width: 100%;
+  text-align: center;
+}
+
+/* ---------------- 侧栏 ---------------- */
+.sqlm-side {
+  width: var(--sqlm-side);
+  flex: none;
+  border-right: 1px solid var(--split);
+  background: #fafafa;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 12px 8px 10px;
+}
+
+.sqlm-side-head {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  color: var(--text-3);
+  padding: 0 8px;
+  margin: 4px 0 8px;
+  text-transform: uppercase;
+}
+
+.sqlm-side-head + .sqlm-side-head { margin-top: 20px; }
+
+.sqlm-nav { list-style: none; margin: 0; padding: 0; }
+
+.sqlm-nav li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  color: var(--text-2);
+  transition: background .12s;
+  user-select: none;
+}
+.sqlm-nav li:hover { background: rgba(0, 0, 0, .04); }
+.sqlm-nav li.on { background: var(--accent-soft); color: var(--accent-dark); font-weight: 600; }
+.sqlm-nav li .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sqlm-nav li .ct { font-size: 12px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.sqlm-nav li.on .ct { color: var(--accent); }
+
+.sqlm-tagbox { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 4px; }
+
+.sqlm-chip {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, .04);
+  color: var(--text-2);
+  font-size: 12px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: .12s;
+}
+.sqlm-chip:hover { background: rgba(0, 0, 0, .07); }
+.sqlm-chip.on {
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+  border-color: var(--accent-border);
+  font-weight: 600;
+}
+
+.sqlm-side-foot {
+  margin-top: auto;
+  padding: 14px 8px 2px;
+  font-size: 11.5px;
+  color: var(--text-4);
+  line-height: 1.7;
+}
+
+/* ---------------- 中栏 ---------------- */
+/* 列表栏宽度有上限，多出来的横向空间让给右侧代码区 */
+.sqlm-main {
+  flex: 1 1 520px;
+  min-width: 300px;
+  max-width: 640px;
+  display: flex;
+  flex-direction: column;
+}
+
+.sqlm-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--split);
+  flex: none;
+  flex-wrap: wrap;
+}
+
+.sqlm-search {
+  position: relative;
+  flex: 1;
+  min-width: 160px;
+}
+.sqlm-search input {
+  width: 100%;
+  height: 30px;
+  padding: 0 28px 0 30px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #fff;
+  outline: none;
+  font-size: 13px;
+  transition: .14s;
+}
+.sqlm-search input:focus {
+  border-color: var(--accent-border);
+  box-shadow: 0 0 0 2px rgba(22, 119, 255, .1);
+}
+.sqlm-search svg {
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-4);
+}
+.sqlm-search .clr {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 18px; height: 18px;
+  border: none; background: none; cursor: pointer;
+  color: var(--text-4); border-radius: 50%; line-height: 1;
+  display: none;
+}
+.sqlm-search.has .clr { display: block; }
+.sqlm-search .clr:hover { background: rgba(0, 0, 0, .06); color: var(--text-2); }
+
+.sqlm-btn {
+  height: 30px;
+  padding: 0 11px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #fff;
+  color: var(--text);
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: .14s;
+}
+.sqlm-btn:hover { border-color: var(--accent-border); color: var(--accent); }
+
+/* 飞书导出：图标 + 文字，窄屏只留图标，避免把「新建」挤到第二行 */
+.sqlm-fs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+.sqlm-fs svg { flex: none; }
+@media (max-width: 1180px) {
+  .sqlm-fs { padding: 0 8px; }
+  .sqlm-fs span { display: none; }
+  .sqlm-search { min-width: 120px; }
+}
+.sqlm-btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 500;
+}
+.sqlm-btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: #fff; }
+
+.sqlm-count {
+  font-size: 12px;
+  color: var(--text-3);
+  padding: 8px 16px 4px;
+  flex: none;
+}
+
+.sqlm-cards { flex: 1; overflow-y: auto; padding: 4px 12px 24px; }
+
+.sqlm-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border: 1px solid var(--split);
+  border-radius: var(--radius-lg);
+  padding: 0 12px;
+  min-height: 38px;
+  margin-bottom: 6px;
+  cursor: pointer;
+  transition: .14s;
+  background: #fff;
+}
+.sqlm-card:hover { border-color: var(--accent-border); box-shadow: var(--shadow-sm); }
+.sqlm-card.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.sqlm-card.has-hit { justify-content: flex-start; padding: 8px 12px 9px; }
+
+.sqlm-card .row { display: flex; align-items: center; gap: 10px; width: 100%; }
+
+.sqlm-card h4 {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sqlm-card .pj {
+  font-size: 11.5px;
+  color: var(--accent-dark);
+  background: var(--accent-soft);
+  padding: 1px 7px;
+  border-radius: var(--radius-sm);
+  flex: none;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sqlm-card .hit {
+  margin-top: 3px;
+  font: 11.5px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sqlm mark { background: #ffe58f; color: inherit; padding: 0 1px; border-radius: 2px; }
+
+.sqlm-empty {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--text-3);
+  font-size: 13px;
+  line-height: 2;
+}
+.sqlm-empty b { display: block; color: var(--text-2); font-size: 14px; margin-bottom: 6px; }
+
+/* ---------------- 详情 ---------------- */
+/* 代码区吃掉剩余宽度：宽屏下长 SQL 更少折行，窄屏回落到基准宽度 */
+.sqlm-detail {
+  flex: 1 1 var(--sqlm-detail);
+  width: var(--sqlm-detail);
+  min-width: 380px;
+  border-left: 1px solid var(--split);
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+}
+.sqlm-detail-empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-4);
+  font-size: 13px;
+  text-align: center;
+  line-height: 2;
+}
+
+.sqlm-dhead { padding: 12px 16px 10px; border-bottom: 1px solid var(--split); flex: none; }
+.sqlm-dhead .t {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0 0 4px;
+  color: var(--text);
+  word-break: break-word;
+  line-height: 1.45;
+}
+.sqlm-dhead .sub {
+  font-size: 11.5px;
+  color: var(--text-4);
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.sqlm-dtools {
+  display: flex;
+  gap: 6px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--split);
+  flex-wrap: wrap;
+  flex: none;
+}
+.sqlm-dtools button {
+  height: 28px;
+  padding: 0 9px;
+  font-size: 12.5px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #fff;
+  cursor: pointer;
+  color: var(--text-2);
+  transition: .14s;
+}
+.sqlm-dtools button:hover { border-color: var(--accent-border); color: var(--accent); }
+.sqlm-dtools button.danger:hover { border-color: var(--danger-border); color: var(--danger-text); background: var(--danger-soft); }
+.sqlm-dtools button.on { border-color: var(--accent-border); color: var(--accent); background: var(--accent-soft); }
+
+.sqlm-code {
+  flex: 1;
+  overflow: auto;
+  background: #fcfcfc;
+}
+.sqlm-code-inner { min-height: 100%; padding: 12px 0 32px; }
+
+/* 一行一个块：行号与内容同一行，折行时不会错位 */
+.sqlm-row { display: flex; align-items: stretch; }
+.sqlm-row:hover { background: #f5f8ff; }
+.sqlm-no {
+  flex: none;
+  width: 46px;
+  padding: 0 10px 0 4px;
+  text-align: right;
+  color: var(--text-4);
+  font: 12px/19px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  user-select: none;
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: #fcfcfc;
+  border-right: 1px solid var(--split);
+}
+.sqlm-row:hover .sqlm-no { background: #f5f8ff; }
+.sqlm-src {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 16px;
+  font: 12px/19px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--text);
+  tab-size: 2;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* 不换行模式：横向滚动，行号列吸在左侧 */
+.sqlm.nowrap .sqlm-code-inner { width: max-content; min-width: 100%; }
+.sqlm.nowrap .sqlm-src { white-space: pre; overflow-wrap: normal; }
+
+.sqlm-k { color: #0b5fd9; font-weight: 600; }
+.sqlm-s { color: #a8490f; }
+.sqlm-c { color: #8c8c8c; font-style: italic; }
+.sqlm-n { color: #0958d9; }
+.sqlm-f { color: #722ed1; }
+
+/* ---------------- 模态 ---------------- */
+.sqlm-err {
+  margin-top: 10px;
+  padding: 9px 11px;
+  border: 1px solid #ffccc7;
+  background: #fff2f0;
+  color: #a8071a;
+  border-radius: 8px;
+  font-size: 12.5px;
+  line-height: 1.7;
+  word-break: break-word;
+}
+.sqlm-err b { display: block; margin-bottom: 2px; font-weight: 600; }
+
+.sqlm-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, .45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+  padding: 20px;
+}
+.sqlm-modal {
+  background: #fff;
+  border-radius: var(--radius-lg);
+  width: min(760px, 100%);
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow);
+}
+.sqlm-modal.sm { width: min(420px, 100%); }
+.sqlm-mhead {
+  display: flex;
+  align-items: center;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--split);
+}
+.sqlm-mhead h3 { margin: 0; font-size: 15px; font-weight: 600; }
+.sqlm-mhead .x {
+  margin-left: auto;
+  border: none;
+  background: none;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--text-4);
+  cursor: pointer;
+  width: 26px; height: 26px;
+  border-radius: var(--radius-sm);
+}
+.sqlm-mhead .x:hover { background: rgba(0, 0, 0, .05); color: var(--text-2); }
+.sqlm-mbody { padding: 16px 18px; overflow-y: auto; }
+.sqlm-mfoot {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  padding: 11px 18px;
+  border-top: 1px solid var(--split);
+}
+.sqlm-field { margin-bottom: 12px; }
+.sqlm-field label {
+  display: block;
+  font-size: 12px;
+  color: var(--text-2);
+  margin-bottom: 5px;
+  font-weight: 500;
+}
+.sqlm-field input,
+.sqlm-field textarea {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 7px 10px;
+  font-size: 13px;
+  outline: none;
+  background: #fff;
+  transition: .14s;
+}
+.sqlm-field input:focus,
+.sqlm-field textarea:focus {
+  border-color: var(--accent-border);
+  box-shadow: 0 0 0 2px rgba(22, 119, 255, .1);
+}
+.sqlm-field textarea {
+  min-height: 300px;
+  resize: vertical;
+  font: 12.5px/1.7 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  tab-size: 2;
+}
+.sqlm-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.sqlm-hint { font-size: 11.5px; color: var(--text-4); margin-top: 5px; line-height: 1.6; }
+.sqlm-confirm-text { margin: 0; font-size: 13.5px; line-height: 1.85; color: var(--text-2); }
+.sqlm-confirm-text code { font-size: 12px; color: var(--text-3); word-break: break-all; }
+
+.sqlm-btn.danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+  font-weight: 500;
+}
+.sqlm-btn.danger:hover { background: #ff7875; border-color: #ff7875; color: #fff; }
+
+/* ---------------- 响应式 ---------------- */
+/* 大屏 / 超宽屏：侧栏和代码区一起放大，避免中间被拉散 */
+@media (min-width: 1600px) {
+  .sqlm {
+    --sqlm-side: 216px;
+    --sqlm-detail: clamp(620px, 44vw, 980px);
+  }
+  .sqlm-main { max-width: 720px; }
+}
+@media (min-width: 2200px) {
+  .sqlm {
+    --sqlm-side: 236px;
+    --sqlm-detail: clamp(900px, 46vw, 1400px);
+  }
+  .sqlm-main { max-width: 780px; }
+}
+
+@media (max-width: 1120px) {
+  .sqlm { --sqlm-side: 168px; --sqlm-detail: 360px; }
+}
+@media (max-width: 900px) {
+  .sqlm-side { display: none; }
+  .sqlm-main { max-width: none; }
+  .sqlm-detail {
+    position: fixed;
+    top: 0; right: 0; bottom: 0;
+    width: min(92vw, 480px);
+    min-width: 0;
+    z-index: 150;
+    box-shadow: -8px 0 32px rgba(0, 0, 0, .12);
+    transform: translateX(101%);
+    transition: transform .2s ease;
+  }
+  .sqlm-detail.open { transform: none; }
+}
