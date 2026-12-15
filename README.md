@@ -67,16 +67,36 @@
 
 ---
 
-## 本地运行
+## 本地运行（别人拿到 GitHub 仓库后照这个做）
 
-纯静态，起个静态服务器就行：
+### 前置条件
+
+仓库是 **private**，需要先由仓库所有者把你加为 collaborator，否则 clone 会报 403。
 
 ```bash
+# 1. 克隆仓库（需要你本机已配置 GitHub 账号）
+git clone git@github.com:BigVast/pm-workbench.git
+cd pm-workbench
+
+# 2. 起一个静态服务器（不需要 npm install，无需构建）
 python3 -m http.server 8080
-# 打开 http://localhost:8080
+# Windows 用户：如果 python3 不可用，用 py -m http.server 8080
+
+# 3. 浏览器打开
+# http://localhost:8080
 ```
 
-> 不要直接双击 `index.html` 用 `file://` 打开，跨域策略会拦住云端请求。
+打开后就是登录页，用管理员给你的**账号 + 密码**登录即可，进入的是你自己的空库（数据按账号隔离）。
+
+**几个容易踩的点：**
+
+- 不要直接双击 `index.html` 用 `file://` 打开，跨域策略会拦住云端请求
+- 不需要 `sharecode`——那是线上静态托管链接的参数，本地运行用不到
+- 云端连接信息已写在 `cloud-config.js` 里，clone 下来就能连，不用自己配数据库
+- 弹窗里编辑 SQL 用 `⌘/Ctrl + Enter` 保存；SQL 库搜索框按 `/` 聚焦
+- 换电脑后数据不会丢——数据都在云端，只要用同一个账号登录
+
+> `setup.html`（管理员开号页）**不在仓库里**，普通用户不需要它。要开新账号找管理员。
 
 ---
 
@@ -130,8 +150,10 @@ app_accounts   username(PK), email, display_name, role, active, uid, ...
 
 ### 2026-12-15
 
+- **README 补充「别人如何部署到本机」完整步骤**：实测从 GitHub clone 到新目录、起本地静态服务、SDK 加载、云端 RPC 调用全链路可用（返回 `status:200`），确认本地运行不需要 `sharecode` 也不需要构建，把这份可照抄的步骤写进 README，解决「拿到仓库不知道怎么用」的问题。
 - **GitHub 仓库同步**：提交 `914a106`，把 11-26 的 SQL 编辑器改动推到 `BigVast/pm-workbench` 的 `main`（3 文件，+249 / -7）。本地、线上、GitHub 三处代码一致。
 - **运行状态巡检**：线上入口、7 个静态资源、SDK CDN 全部 HTTP 200；用 SDK 发只读 RPC 确认云端数据库与认证服务可达（`@dev` 版 SDK 未失效）。结论：项目运行正常。
+- **修复开号页分享地址**：`setup.html` 开号成功后给出的登录地址原本是裸域名、缺 `sharecode`，同事打开会被网关挡成「链接不完整」403。改为保留当前 URL 的完整查询参数，并新增「一键复制登录信息」按钮，账号 / 密码 / 完整链接一次复制。
 
 ### 2026-11-26
 
