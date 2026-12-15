@@ -285,6 +285,133 @@
     }).join('');
   }
 
+  /* ---------------------------------------------------------- SQL 编辑器
+     零依赖实现：底层 pre 负责语法着色和行号，顶层 textarea 只留光标、选区、输入法。
+     两层字体/行高/内边距严格一致，滚动用 transform 同步，所以文字严丝合缝不重影。 */
+  function sqlEditor(host, opts) {
+    opts = opts || {};
+    host.classList.add('sqlm-editor');
+    host.innerHTML =
+      '<div class="sqlm-ed-gutter"><div class="sqlm-ed-nums"></div></div>' +
+      '<div class="sqlm-ed-main">' +
+        '<pre class="sqlm-ed-hl" aria-hidden="true"><code></code></pre>' +
+        '<textarea class="sqlm-ed-input" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="在这里粘贴 SQL…"></textarea>' +
+      '</div>';
+
+    var nums = host.querySelector('.sqlm-ed-nums');
+    var code = host.querySelector('.sqlm-ed-hl code');
+    var ta = host.querySelector('.sqlm-ed-input');
+    var frame = 0;
+
+    function sync() {
+      code.style.transform = 'translate(' + (-ta.scrollLeft) + 'px,' + (-ta.scrollTop) + 'px)';
+      nums.style.transform = 'translateY(' + (-ta.scrollTop) + 'px)';
+    }
+
+    function paint() {
+      frame = 0;
+      var lines = ta.value.split('\n');
+      var st = { comment: false };
+      var html = [], no = [];
+      for (var i = 0; i < lines.length; i++) {
+        html.push(highlightLine(lines[i], st) || ' ');
+        no.push(i + 1);
+      }
+      code.innerHTML = html.join('\n') + '\n';
+      nums.textContent = no.join('\n') + '\n';
+      sync();
+    }
+    function schedule() { if (!frame) frame = requestAnimationFrame(paint); }
+
+    /* 用 execCommand 改文本，保住浏览器原生撤销栈；不支持时退回赋值 */
+    function replaceRange(from, to, text, selFrom, selTo) {
+      ta.focus();
+      ta.setSelectionRange(from, to);
+      var ok = false;
+      try { ok = document.execCommand('insertText', false, text); } catch (err) { ok = false; }
+      if (!ok) {
+        var v = ta.value;
+        ta.value = v.slice(0, from) + text + v.slice(to);
+      }
+      ta.setSelectionRange(selFrom, selTo);
+      schedule();
+    }
+
+    /* 整块缩进 / 反缩进：作用于选区覆盖的所有行 */
+    function indentBlock(out) {
+      var v = ta.value, s = ta.selectionStart, e = ta.selectionEnd;
+      var lineStart = v.lastIndexOf('\n', s - 1) + 1;
+      var lineEnd = v.indexOf('\n', e);
+      if (lineEnd < 0) lineEnd = v.length;
+      else if (e > s && v[e - 1] === '\n') lineEnd = e - 1;
+
+      var lines = v.slice(lineStart, lineEnd).split('\n');
+      var firstDelta = 0, totalDelta = 0;
+      var next = lines.map(function (ln, i) {
+        if (out) {
+          totalDelta += 2;
+          if (i === 0) firstDelta = 2;
+          return '  ' + ln;
+        }
+        var m = ln.match(/^( {1,2}|\t)/);
+        if (!m) return ln;
+        totalDelta -= m[0].length;
+        if (i === 0) firstDelta = -m[0].length;
+        return ln.slice(m[0].length);
+      }).join('\n');
+
+      ta.value = v.slice(0, lineStart) + next + v.slice(lineEnd);
+      ta.setSelectionRange(
+        Math.max(lineStart, s + firstDelta),
+        Math.max(lineStart, e + totalDelta)
+      );
+      schedule();
+    }
+
+    ta.addEventListener('input', schedule);
+    ta.addEventListener('scroll', sync, { passive: true });
+
+    ta.addEventListener('compositionstart', function () { host.classList.add('is-composing'); });
+    ta.addEventListener('compositionend', function () {
+      host.classList.remove('is-composing');
+      schedule();
+    });
+
+    ta.addEventListener('keydown', function (e) {
+      if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        if (ta.selectionStart === ta.selectionEnd && !e.shiftKey) {
+          var p = ta.selectionStart;
+          replaceRange(p, p, '  ', p + 2, p + 2);
+        } else {
+          indentBlock(!e.shiftKey);
+        }
+        return;
+      }
+      if (e.key === 'Enter' && !e.shiftKey && !e.altKey) {
+        if ((e.metaKey || e.ctrlKey) && opts.onSave) { e.preventDefault(); opts.onSave(); return; }
+        if (e.metaKey || e.ctrlKey) return;
+        var v = ta.value, s = ta.selectionStart;
+        var ls = v.lastIndexOf('\n', s - 1) + 1;
+        var indent = (v.slice(ls, s).match(/^[ \t]*/) || [''])[0];
+        if (indent) {
+          e.preventDefault();
+          var pos = s + 1 + indent.length;
+          replaceRange(s, ta.selectionEnd, '\n' + indent, pos, pos);
+        }
+      }
+    });
+
+    paint();
+
+    return {
+      get value() { return ta.value; },
+      setValue: function (v) { ta.value = v == null ? '' : String(v); paint(); },
+      focus: function () { ta.focus(); },
+      destroy: function () { if (frame) cancelAnimationFrame(frame); }
+    };
+  }
+
   function mark(text, terms) {
     if (!terms.length) return esc(text);
     var lower = text.toLowerCase(), spans = [];
@@ -653,7 +780,8 @@
         '</div>' +
       '</div>' +
       '<div class="sqlm-field"><label>用途标签（逗号分隔，可留空）</label><input id="sqlmFTags" type="text" placeholder="取数, 日报" value="' + esc(isEdit ? item.tags.join(', ') : '') + '"></div>' +
-      '<div class="sqlm-field"><label>SQL 内容</label><textarea id="sqlmFContent" spellcheck="false" placeholder="粘贴 SQL…">' + esc(isEdit ? item.content : '') + '</textarea>' +
+      '<div class="sqlm-field"><label>SQL 内容<span class="sqlm-ed-tip">Tab 缩进 · ⌘/Ctrl + Enter 保存</span></label>' +
+        '<div id="sqlmFContent"></div>' +
         '<div class="sqlm-hint">保存在云端，换电脑登录同一个账号即可看到。</div></div>';
 
     modal({
@@ -662,15 +790,20 @@
       footer: '<button class="sqlm-btn" data-close>取消</button><button class="sqlm-btn primary" id="sqlmSave">保存</button>',
       onReady: function (m, close) {
         var titleInput = m.querySelector('#sqlmFTitle');
+        var saveBtn = m.querySelector('#sqlmSave');
+        var ed = sqlEditor(m.querySelector('#sqlmFContent'), {
+          onSave: function () { saveBtn.click(); }
+        });
+        ed.setValue(isEdit ? item.content : '');
         setTimeout(function () { titleInput.focus(); }, 50);
-        m.querySelector('#sqlmSave').addEventListener('click', function () {
+        saveBtn.addEventListener('click', function () {
           var title = titleInput.value.trim();
           if (!title) { toast('标题不能为空'); titleInput.focus(); return; }
           var data = {
             title: title,
             project: m.querySelector('#sqlmFProject').value.trim() || '未分类',
             tags: m.querySelector('#sqlmFTags').value.split(/[,，]/).map(function (s) { return s.trim(); }).filter(Boolean),
-            content: m.querySelector('#sqlmFContent').value
+            content: ed.value
           };
           save(data, isEdit ? item.id : null).then(function () {
             return load();
