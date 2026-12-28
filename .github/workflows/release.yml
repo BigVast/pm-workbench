@@ -25,6 +25,9 @@ jobs:
         run: |
           if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
             TAG="${GITHUB_REF_NAME}"
+            if [ "${TAG#release-}" != "$TAG" ]; then
+              TAG="${TAG#release-}"
+            fi
           else
             TAG=$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || true)
           fi
