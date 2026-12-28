@@ -78,16 +78,11 @@ jobs:
                 echo "GITHUB_REF_NAME=$GITHUB_REF_NAME"
                 echo "--- error ---"
                 echo "$ERR"
-                echo "--- release view ---"
-                gh release view "$TAG" 2>&1 || true
-                echo "--- all releases (incl drafts) ---"
-                gh api "repos/${GITHUB_REPOSITORY}/releases" 2>&1 | head -c 2000 || true
-              } > release-workflow-debug.txt
-              git config user.name "github-actions[bot]"
-              git config user.email "github-actions[bot]@users.noreply.github.com"
-              git add release-workflow-debug.txt
-              git commit -m "debug: release workflow failure for ${TAG}" || true
-              git push || true
+                echo "--- releases list ---"
+                gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" 2>&1 | head -c 4000 || true
+              } > /tmp/dbg.txt
+              BODY=$(cat /tmp/dbg.txt | head -c 8000)
+              gh api -X POST "repos/${GITHUB_REPOSITORY}/issues" -f "title=release workflow: create ${TAG} failed" -f "body=$BODY" 2>&1 || true
               exit 1
             fi
           fi
