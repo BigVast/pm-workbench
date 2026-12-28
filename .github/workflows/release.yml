@@ -40,33 +40,6 @@ jobs:
           - 安装包内置打包时的代码快照，代码更新后需重新构建：\`bash packaging/build_dmg.sh\`
           - 安装包不含管理员开号页 \`setup.html\`
           NOTES
-          if [ "${GITHUB_REF_NAME}" = "v9.9.9-finalize" ]; then
-            TARGET="v1.0.0"
-            cat > /tmp/final_notes.md <<NOTES
-          ## 产品工作台 ${TARGET}
-
-          macOS 桌面版安装包。
-
-          ### 下载
-          - \`PM-Workbench-1.0.0.dmg\`（约 728 KB，Apple Silicon 与 Intel 通用）
-
-          ### 安装
-          1. 双击 dmg，把「产品工作台」拖进「应用程序」
-          2. 首次打开：在「应用程序」里**右键点图标 → 打开**，弹窗里再点一次「打开」（未做 Apple 公证，macOS 会拦一次）
-          3. 启动后自动打开浏览器登录页，用管理员分配的账号登录
-
-          ### 说明
-          - 数据在云端，需要联网；账号与线上一致
-          - 安装包内置打包时的代码快照，代码更新后需重新构建：\`bash packaging/build_dmg.sh\`
-          - 安装包不含管理员开号页 \`setup.html\`
-          NOTES
-            gh release edit "$TARGET" --title "产品工作台 ${TARGET}" --notes-file /tmp/final_notes.md --draft=false
-            mkdir -p /tmp/assets
-            cp release/产品工作台-1.0.0.dmg "/tmp/assets/PM-Workbench-1.0.0.dmg"
-            gh release upload "$TARGET" /tmp/assets/PM-Workbench-1.0.0.dmg --clobber
-            echo "finalized $TARGET"
-            exit 0
-          fi
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "release $TAG already exists, replacing assets"
             gh release view "$TAG" --json assets --jq '.assets[].name' | while read -r name; do
