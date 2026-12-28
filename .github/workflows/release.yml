@@ -69,4 +69,5 @@ jobs:
           mkdir -p /tmp/assets
           cp release/*.dmg "/tmp/assets/PM-Workbench-${TAG#v}.dmg"
           gh release upload "$TAG" /tmp/assets/*.dmg --clobber
+          gh release edit "$TAG" --draft=false >/dev/null 2>&1 || true
           echo "done: $TAG"
