@@ -123,7 +123,8 @@ clone 到本地只是换了个访问入口，**底层仍然是同一个云端实
 
 不想敲命令的人可以直接用安装包：
 
-1. 在本仓库 `release/` 目录下载 `产品工作台-1.0.0.dmg`
+1. 从 **Releases** 页面下载 `PM-Workbench-1.0.0.dmg`：[v1.0.0 Release](https://github.com/BigVast/pm-workbench/releases/tag/v1.0.0)
+   （也可以在本仓库 `release/` 目录下载 `产品工作台-1.0.0.dmg`，两者是同一个文件）
 2. 双击挂载，把「产品工作台.app」拖进「应用程序」
 3. 首次打开在「应用程序」里**右键点图标 → 打开**，弹窗里再点一次「打开」
    （安装包是 ad-hoc 签名、未做 Apple 公证，macOS 会拦一次，属正常现象）
@@ -189,6 +190,7 @@ app_accounts   username(PK), email, display_name, role, active, uid, ...
 ### 2026-12-28
 
 - **新增 macOS 安装包（dmg）**：`packaging/` 下用原生 Swift 写了启动器（内嵌只监听 127.0.0.1 的极简静态服务 + 自动打开浏览器，无 Electron、无 Python 运行时依赖），`build_dmg.sh` 一键构建通用二进制（arm64 + x86_64）、生成图标、ad-hoc 签名并输出 `release/产品工作台-1.0.0.dmg`（约 728 KB）。实测从挂载的 dmg 启动：首页与全部静态资源 HTTP 200、登录界面渲染正常、路径穿越返回 404、包内不含 `setup.html` / `.workbuddy` / `.genie`。未做 Apple 公证，他人首次打开需右键 → 打开。
+- **发布首个 GitHub Release v1.0.0**：新增 `.github/workflows/release.yml`，推送 `v*` tag 自动创建 Release 并上传安装包（附件用 ASCII 名 `PM-Workbench-x.y.z.dmg`，规避 `gh` CLI 上传时丢弃中文文件名的问题）。Release 页：https://github.com/BigVast/pm-workbench/releases/tag/v1.0.0
 - `.gitignore` 增加 `build/`（打包临时目录）。
 
 ### 2026-12-15
