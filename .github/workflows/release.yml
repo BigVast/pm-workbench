@@ -26,7 +26,7 @@ jobs:
           macOS 桌面版安装包。
 
           ### 下载
-          - \`release/产品工作台-1.0.0.dmg\`（约 728 KB，Apple Silicon 与 Intel 通用）
+          - \`PM-Workbench-1.0.0.dmg\`（约 728 KB，Apple Silicon 与 Intel 通用）
 
           ### 安装
           1. 双击 dmg，把「产品工作台」拖进「应用程序」
@@ -39,11 +39,14 @@ jobs:
           - 安装包不含管理员开号页 \`setup.html\`
           NOTES
           if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "release $TAG already exists, uploading assets only"
+            echo "release $TAG already exists, replacing assets"
+            gh release view "$TAG" --json assets --jq '.assets[].name' | while read -r name; do
+              [ -n "$name" ] && gh release delete-asset "$TAG" "$name" --yes
+            done
           else
             gh release create "$TAG" --title "产品工作台 ${TAG}" --verify-tag --notes-file /tmp/notes.md
           fi
-          for f in release/*.dmg; do
-            gh release upload "$TAG" "$f" --clobber
-          done
+          mkdir -p /tmp/assets
+          cp release/*.dmg "/tmp/assets/PM-Workbench-${TAG#v}.dmg"
+          gh release upload "$TAG" /tmp/assets/*.dmg --clobber
           echo "done: $TAG"
