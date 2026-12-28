@@ -40,6 +40,11 @@ jobs:
           - 安装包内置打包时的代码快照，代码更新后需重新构建：\`bash packaging/build_dmg.sh\`
           - 安装包不含管理员开号页 \`setup.html\`
           NOTES
+          if [ "${GITHUB_REF_NAME}" = "v9.9.9-diag" ]; then
+            OUT=$(gh api -X POST "repos/${GITHUB_REPOSITORY}/releases" -f tag_name="v1.0.0" -f name="产品工作台 v1.0.0" -f body="diag probe" 2>&1 || true)
+            printf '\n\n--- DIAG v1.0.0 ---\n%s\n' "$OUT" >> /tmp/notes.md
+            echo "diag: $OUT"
+          fi
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "release $TAG already exists, replacing assets"
             gh release view "$TAG" --json assets --jq '.assets[].name' | while read -r name; do
