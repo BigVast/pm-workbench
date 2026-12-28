@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 jobs:
   release:
@@ -57,7 +58,13 @@ jobs:
               [ -n "$name" ] && gh release delete-asset "$TAG" "$name" --yes
             done
           else
-            gh release create "$TAG" --title "产品工作台 ${TAG}" --verify-tag --notes-file /tmp/notes.md
+            if ! ERR=$(gh api -X POST "repos/${GITHUB_REPOSITORY}/releases" \
+              -f tag_name="$TAG" -f name="产品工作台 ${TAG}" \
+              -f body="$(cat /tmp/notes.md)" 2>&1); then
+              echo "create release failed: $ERR"
+              gh issue create --title "release workflow: 创建 ${TAG} 的 Release 失败" --body "$ERR" || true
+              exit 1
+            fi
           fi
           mkdir -p /tmp/assets
           cp release/*.dmg "/tmp/assets/PM-Workbench-${TAG#v}.dmg"
