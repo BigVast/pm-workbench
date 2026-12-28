@@ -1,0 +1,49 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Create release and upload dmg
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          cat > /tmp/notes.md <<NOTES
+          ## 产品工作台 ${TAG}
+
+          macOS 桌面版安装包。
+
+          ### 下载
+          - \`release/产品工作台-1.0.0.dmg\`（约 728 KB，Apple Silicon 与 Intel 通用）
+
+          ### 安装
+          1. 双击 dmg，把「产品工作台」拖进「应用程序」
+          2. 首次打开：在「应用程序」里**右键点图标 → 打开**，弹窗里再点一次「打开」（未做 Apple 公证，macOS 会拦一次）
+          3. 启动后自动打开浏览器登录页，用管理员分配的账号登录
+
+          ### 说明
+          - 数据在云端，需要联网；账号与线上一致
+          - 安装包内置打包时的代码快照，代码更新后需重新构建：\`bash packaging/build_dmg.sh\`
+          - 安装包不含管理员开号页 \`setup.html\`
+          NOTES
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "release $TAG already exists, uploading assets only"
+          else
+            gh release create "$TAG" --title "产品工作台 ${TAG}" --verify-tag --notes-file /tmp/notes.md
+          fi
+          for f in release/*.dmg; do
+            gh release upload "$TAG" "$f" --clobber
+          done
+          echo "done: $TAG"
