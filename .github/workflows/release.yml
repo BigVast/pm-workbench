@@ -62,7 +62,21 @@ jobs:
               -f tag_name="$TAG" -f name="产品工作台 ${TAG}" \
               -f body="$(cat /tmp/notes.md)" 2>&1); then
               echo "create release failed: $ERR"
-              gh issue create --title "release workflow: 创建 ${TAG} 的 Release 失败" --body "$ERR" || true
+              {
+                echo "TAG=$TAG"
+                echo "GITHUB_REF_NAME=$GITHUB_REF_NAME"
+                echo "--- error ---"
+                echo "$ERR"
+                echo "--- release view ---"
+                gh release view "$TAG" 2>&1 || true
+                echo "--- all releases (incl drafts) ---"
+                gh api "repos/${GITHUB_REPOSITORY}/releases" 2>&1 | head -c 2000 || true
+              } > release-workflow-debug.txt
+              git config user.name "github-actions[bot]"
+              git config user.email "github-actions[bot]@users.noreply.github.com"
+              git add release-workflow-debug.txt
+              git commit -m "debug: release workflow failure for ${TAG}" || true
+              git push || true
               exit 1
             fi
           fi
