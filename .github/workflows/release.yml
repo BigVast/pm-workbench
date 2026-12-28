@@ -7,7 +7,6 @@ on:
 
 permissions:
   contents: write
-  issues: write
 
 jobs:
   release:
@@ -15,43 +14,21 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Create release and upload dmg
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="${GITHUB_REF_NAME}"
-          # 补发约定：v<ver>-rebuild 或 release/<tag> 都指向已有的正式 tag
-          case "$TAG" in
-            release/*) TAG="${TAG#release/}" ;;
-            release-*) TAG="${TAG#release-}" ;;
-            *-rebuild*) TAG="${TAG%-rebuild*}" ;;
-          esac
-          if [ -z "$TAG" ]; then
-            echo "没有找到 v* tag，跳过"
-            exit 0
-          fi
+          VER="${TAG#v}"
           echo "processing release $TAG"
-          # 运行痕迹：确认 workflow 是否被触发（写回仓库，无 token 也可查）
-          {
-            echo "trigger_name=$GITHUB_REF_NAME"
-            echo "tag=$TAG"
-            echo "time=$(date -u +%FT%TZ)"
-          } >> release-workflow-debug.txt
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add release-workflow-debug.txt
-          git commit -m "debug: workflow triggered for ${GITHUB_REF_NAME}" || true
-          git push || true
           cat > /tmp/notes.md <<NOTES
           ## 产品工作台 ${TAG}
 
           macOS 桌面版安装包。
 
           ### 下载
-          - \`PM-Workbench-${TAG#v}.dmg\`（约 728 KB，Apple Silicon 与 Intel 通用）
+          - \`PM-Workbench-${VER}.dmg\`（约 728 KB，Apple Silicon 与 Intel 通用）
 
           ### 安装
           1. 双击 dmg，把「产品工作台」拖进「应用程序」
@@ -69,25 +46,9 @@ jobs:
               [ -n "$name" ] && gh release delete-asset "$TAG" "$name" --yes
             done
           else
-            if ! ERR=$(gh api -X POST "repos/${GITHUB_REPOSITORY}/releases" \
-              -f tag_name="$TAG" -f name="产品工作台 ${TAG}" \
-              -f body="$(cat /tmp/notes.md)" 2>&1); then
-              echo "create release failed: $ERR"
-              {
-                echo "TAG=$TAG"
-                echo "GITHUB_REF_NAME=$GITHUB_REF_NAME"
-                echo "--- error ---"
-                echo "$ERR"
-                echo "--- releases list ---"
-                gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" 2>&1 | head -c 4000 || true
-              } > /tmp/dbg.txt
-              BODY=$(cat /tmp/dbg.txt | head -c 8000)
-              gh api -X POST "repos/${GITHUB_REPOSITORY}/issues" -f "title=release workflow: create ${TAG} failed" -f "body=$BODY" 2>&1 || true
-              exit 1
-            fi
+            gh release create "$TAG" --title "产品工作台 ${TAG}" --verify-tag --notes-file /tmp/notes.md
           fi
           mkdir -p /tmp/assets
-          cp release/*.dmg "/tmp/assets/PM-Workbench-${TAG#v}.dmg"
+          cp release/*.dmg "/tmp/assets/PM-Workbench-${VER}.dmg"
           gh release upload "$TAG" /tmp/assets/*.dmg --clobber
-          gh release edit "$TAG" --draft=false >/dev/null 2>&1 || true
           echo "done: $TAG"
